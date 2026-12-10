@@ -1,0 +1,36 @@
+name: Main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  # The same workflow the pull request ran, called rather than copied.
+  verify:
+    uses: ./.github/workflows/verify.yml
+    secrets: inherit
+
+  # Packs what was verified into a draft release for the version the manifest names. Publishing
+  # that draft, by hand, is what sends it to the store.
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - run: corepack enable
+
+      - run: make install
+
+      - run: make artifacts
+
+      - run: make release
+        env:
+          GH_TOKEN: ${{ github.token }}

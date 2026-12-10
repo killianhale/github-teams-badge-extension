@@ -1,0 +1,47 @@
+name: Publish
+
+# Publishing a draft release is the review. What goes to the store is the zip that draft carried,
+# downloaded rather than built again.
+on:
+  release:
+    types: [published]
+
+# `id-token` lets this run prove to Google which repository it is, in place of a stored key.
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - run: corepack enable
+
+      - run: make install
+
+      - run: make artifacts-restore tag="$RELEASE_TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+      # The run signs in as the service account the store item is shared with, and is handed an
+      # access token that lasts the job.
+      - id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - run: make publish
+        env:
+          CHROME_WEB_STORE_PUBLISHER_ID: ${{ vars.CHROME_WEB_STORE_PUBLISHER_ID }}
+          CHROME_WEB_STORE_EXTENSION_ID: ${{ vars.CHROME_WEB_STORE_EXTENSION_ID }}
+          CHROME_WEB_STORE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}

@@ -1,0 +1,36 @@
+name: Verify
+
+# A pull request triggers this, and the workflow on main calls it rather than triggering again, so
+# the gate a pull request passed is the same one a merge runs, and it runs once.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# `make verify` lints these workflows with actionlint, and the runner does not carry it.
+env:
+  ACTIONLINT_VERSION: 1.7.12
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - run: corepack enable
+
+      - run: make install
+
+      - name: Install actionlint
+        run: |
+          curl -fsSL \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin actionlint
+
+      - run: make verify

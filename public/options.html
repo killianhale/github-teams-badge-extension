@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Teams Badge for GitHub</title>
+        <link rel="stylesheet" href="fontawesome/css/fontawesome.min.css" />
+        <link rel="stylesheet" href="fontawesome/css/solid.min.css" />
+        <link rel="stylesheet" href="options.css" />
+    </head>
+    <body>
+        <header class="page-header">
+            <img class="page-header-mark" src="icons/icon-128.png" alt="" />
+            <div>
+                <h1>Teams Badge for GitHub</h1>
+                <p>Shows each repository's teams in an organization's repository list.</p>
+            </div>
+        </header>
+        <main>
+            <section class="card" aria-labelledby="tokens-heading">
+                <h2 id="tokens-heading"><i class="fa-solid fa-key" aria-hidden="true"></i> Tokens</h2>
+                <p>
+                    The extension reads each organization's teams and their repositories through the GitHub API, which
+                    takes a personal access token. Use a classic token with the <code>read:org</code> scope and nothing
+                    else; it grants no write access.
+                </p>
+                <p>
+                    Add one for each GitHub account you switch between. Each token is saved under the account it belongs
+                    to and used while that account is signed in. Tokens are kept in this browser only.
+                </p>
+                <ul id="saved-users" class="saved-users"></ul>
+                <form id="token-form">
+                    <label for="token">Personal access token</label>
+                    <div class="field-row">
+                        <input
+                            id="token"
+                            type="password"
+                            autocomplete="off"
+                            spellcheck="false"
+                            placeholder="ghp_…"
+                            required
+                        />
+                        <button type="submit" class="button button-primary">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Add
+                        </button>
+                    </div>
+                </form>
+                <p id="status" class="status" role="status"></p>
+            </section>
+            <section class="card" aria-labelledby="ignored-heading">
+                <h2 id="ignored-heading"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> Ignored teams</h2>
+                <p>Teams listed here get no badge. One per line, by name or by slug.</p>
+                <form id="ignore-list-form">
+                    <label for="ignored-teams">Ignored teams</label>
+                    <textarea id="ignored-teams" rows="6" spellcheck="false"></textarea>
+                    <button type="submit" class="button button-primary">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save
+                    </button>
+                </form>
+                <p id="ignore-list-status" class="status" role="status"></p>
+            </section>
+        </main>
+        <script src="options/main.js"></script>
+    </body>
+</html>

@@ -1,0 +1,11 @@
+/* GitHub styles its labels differently in each repository list, so the class is doubled to outrank both. */
+a.github-teams-badge.github-teams-badge {
+    color: var(--fgColor-muted, #59636e);
+    text-decoration: none;
+    border-color: var(--borderColor-default, #d1d9e0);
+}
+
+a.github-teams-badge.github-teams-badge:hover {
+    color: var(--fgColor-accent, #0969da);
+    border-color: var(--borderColor-accent-emphasis, #0969da);
+}

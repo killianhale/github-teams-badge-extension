@@ -1,0 +1,8 @@
+# actionlint's bundled description of create-github-app-token predates v3's client-id, which the
+# action itself declares and prefers over the deprecated app-id. Every workflow that mints a token
+# writes client-id, so the path covers them all rather than naming each one.
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
+      - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
