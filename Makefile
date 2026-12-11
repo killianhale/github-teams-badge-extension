@@ -1,16 +1,19 @@
 # Corepack runs the yarn that package.json's `packageManager` pins, whatever yarn is on the PATH.
 YARN := corepack yarn
 
-# The toolkit's targets, which join `verify` and `precommit`. A copy without the standards, such as a
-# mirror, has neither file and goes without them.
+# Instrumenta's targets, which join `verify` and `precommit`. A copy without the standards, such as a
+# mirror, has neither file and goes without them. A checkout that has not fetched them, such as a
+# deploy's, can do everything but those two.
 ifneq ($(wildcard .toolchain-config),)
-include socius-artifacts/toolkit/socius.mk
+ifneq ($(filter verify precommit, $(MAKECMDGOALS)),)
+include socius-artifacts/instrumenta/instrumenta.mk
+else
+-include socius-artifacts/instrumenta/instrumenta.mk
+endif
 endif
 
 .DEFAULT_GOAL := help
 
-# The help text is generated from the `##` comments, so it cannot fall out of step with the
-# targets. A target without one is left out, which is how an internal target stays unlisted.
 .PHONY: help
 help: ## List the targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) | sort | awk 'BEGIN { FS = ":.*## " } { printf "  %-18s %s\n", $$1, $$2 }'

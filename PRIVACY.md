@@ -18,11 +18,14 @@ All of it is kept in the browser's local extension storage, on your device. None
 
 On github.com the extension reads the address of the page, the names of the repositories in an
 organization's repository list, and the username of the signed-in account, which decides which of
-your tokens to use. It reads nothing on any other site.
+your tokens to use. While you filter by team, it asks github.com for the rest of that list, as the
+page itself does when you turn its pages, with the session you are already signed in with. Those
+names are kept only while the tab is open. It reads nothing on any other site.
 
 ## Where data is sent
 
-Only to `api.github.com`, GitHub's own API, and only these requests, each made with your token:
+Apart from that request to github.com, only to `api.github.com`, GitHub's own API, and only these
+requests, each made with your token:
 
 - which account a token belongs to, when you add it;
 - the teams of an organization whose repository list you open;

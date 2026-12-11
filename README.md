@@ -9,6 +9,13 @@ known there.
 
 [PRIVACY.md](PRIVACY.md) says what the extension stores and where it sends it.
 
+A **Teams** menu beside the list's sort control narrows it to the repositories of the teams you
+tick, or to those no team holds. It shows every match in the organization, not only the ones on
+the page GitHub is showing, in the order GitHub is sorting by and within whatever its search box is
+narrowed to, and the count beside it reads as `23/25 repositories shown`. The list comes from
+GitHub's own repository list, read with the session you are signed in with, so it includes the
+private repositories a `read:org` token is not shown.
+
 ## How it works
 
 - **The content script** (`src/content/`) runs on github.com, finds the repository rows of an

@@ -25,6 +25,7 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@commitlint/types": "^21.2.3",
+    "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",

@@ -24,5 +24,6 @@ describe('TeamDirectoryLoader', () => {
         expect(directory.organization).toBe('acme');
         expect(directory.findTeamsForRepository('site')).toEqual([platform, design]);
         expect(directory.findTeamsForRepository('api')).toEqual([platform]);
+        expect(directory.listRepositories()).toEqual(['api', 'site']);
     });
 });

@@ -1,9 +1,16 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { includeIgnoreFile } from '@eslint/compat';
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const gitignore = join(import.meta.dirname, '.gitignore');
+
 export default tseslint.config(
+    ...(existsSync(gitignore) ? [includeIgnoreFile(gitignore)] : []),
+
     {
         ignores: ['.yarn/**', 'build/**', 'coverage/**', 'node_modules/**', '**/dist/**'],
     },

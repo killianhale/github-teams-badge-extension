@@ -1,6 +1,8 @@
 import { TeamIgnoreListStore } from '../stores/TeamIgnoreListStore';
 import { OrganizationPage } from './OrganizationPage';
+import { OrganizationRepositoryLister } from './OrganizationRepositoryLister';
 import { TeamDirectoryRequester } from './TeamDirectoryRequester';
+import { TeamFilter } from './TeamFilter';
 
 export class TeamBadgeAnnotator {
     private static readonly settleDelayInMilliseconds = 200;
@@ -11,6 +13,8 @@ export class TeamBadgeAnnotator {
         private readonly page: OrganizationPage,
         private readonly directoryRequester: TeamDirectoryRequester,
         private readonly ignoreListStore: TeamIgnoreListStore,
+        private readonly teamFilter: TeamFilter,
+        private readonly repositoryLister: OrganizationRepositoryLister,
     ) {}
 
     async annotatePage(): Promise<void> {
@@ -21,28 +25,40 @@ export class TeamBadgeAnnotator {
             return;
         }
 
-        const [directory, ignoreList] = await Promise.all([
+        const listQuery = this.page.repositoryListQuery;
+        const [directory, ignoreList, listedRepositoryNames] = await Promise.all([
             this.directoryRequester.requestForUser(user, organization),
             this.ignoreListStore.readIgnoreList(),
+            this.teamFilter.isFiltering
+                ? this.repositoryLister.listForOrganization(organization, listQuery)
+                : undefined,
         ]);
 
-        // GitHub navigates without reloading, so the page may be another organization's by now.
-        if (!directory || this.page.organization !== organization || this.page.user !== user) {
+        // GitHub navigates without reloading, so the page may be another organization's or another search by now.
+        if (
+            !directory ||
+            this.page.organization !== organization ||
+            this.page.user !== user ||
+            this.page.repositoryListQuery !== listQuery
+        ) {
             return;
         }
 
-        this.page.listRepositoryRows().forEach((row) => {
-            const teams = directory.findTeamsForRepository(row.repositoryName);
+        const shownDirectory = directory.excludeTeams(ignoreList);
 
-            row.showTeams(
-                teams.filter((team) => !ignoreList.ignores(team)),
-                organization,
-            );
+        this.page.listRepositoryRows().forEach((row) => {
+            row.showTeams(shownDirectory.findTeamsForRepository(row.repositoryName), organization);
         });
+
+        this.teamFilter.show(shownDirectory, this.page, listedRepositoryNames);
     }
 
     watchForChanges(root: Node): void {
-        new MutationObserver(() => this.scheduleAnnotation()).observe(root, { childList: true, subtree: true });
+        new MutationObserver(() => {
+            // GitHub's rebuilt list would show until the annotation runs, so a filter in use goes back over it at once.
+            this.teamFilter.restoreSelection();
+            this.scheduleAnnotation();
+        }).observe(root, { childList: true, subtree: true });
     }
 
     private scheduleAnnotation(): void {

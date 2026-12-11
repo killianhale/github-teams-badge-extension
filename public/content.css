@@ -9,3 +9,114 @@ a.github-teams-badge.github-teams-badge:hover {
     color: var(--fgColor-accent, #0969da);
     border-color: var(--borderColor-accent-emphasis, #0969da);
 }
+
+[data-teams-filter-hidden] {
+    display: none !important;
+}
+
+.github-teams-filter-count:empty {
+    display: none;
+}
+
+/* Only the organization's home has no count of GitHub's to stand in for, and there it sits above the results. */
+#org-repositories > .github-teams-filter-count {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--fgColor-muted, #59636e);
+}
+
+#org-repositories > .github-teams-filter-results:not(:empty) {
+    border: 1px solid var(--borderColor-default, #d1d9e0);
+    border-radius: 6px;
+}
+
+.github-teams-filter-menu {
+    position: relative;
+}
+
+.github-teams-filter-menu summary {
+    list-style: none;
+}
+
+.github-teams-filter-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.github-teams-filter-menu-toolbar {
+    display: inline-block;
+    margin-right: 8px;
+    font-size: 14px;
+}
+
+.github-teams-filter-menu-toolbar summary {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 8px;
+    font-weight: 500;
+    color: var(--fgColor-muted, #59636e);
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.github-teams-filter-menu-toolbar summary:hover,
+.github-teams-filter-menu-toolbar[open] summary {
+    color: var(--fgColor-default, #1f2328);
+    background: var(--bgColor-neutral-muted, rgb(129 139 152 / 12%));
+}
+
+.github-teams-filter-options {
+    position: absolute;
+    right: 0;
+    z-index: 100;
+    min-width: 220px;
+    max-height: 320px;
+    padding: 8px 12px;
+    margin-top: 4px;
+    overflow-y: auto;
+    background: var(--bgColor-default, #fff);
+    border: 1px solid var(--borderColor-default, #d1d9e0);
+    border-radius: 6px;
+    box-shadow: var(--shadow-floating-small, 0 8px 24px rgb(0 0 0 / 20%));
+}
+
+.github-teams-filter-options label {
+    display: block;
+    padding: 4px 0;
+    font-weight: 400;
+    color: var(--fgColor-default, #1f2328);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.github-teams-filter-results {
+    font-size: 14px;
+}
+
+.github-teams-filter-results ul {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.github-teams-filter-results li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 12px 16px;
+}
+
+.github-teams-filter-results li + li {
+    border-top: 1px solid var(--borderColor-default, #d1d9e0);
+}
+
+.github-teams-filter-results a {
+    font-weight: 600;
+}
+
+.github-teams-filter-results span {
+    color: var(--fgColor-muted, #59636e);
+    text-align: right;
+}
