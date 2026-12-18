@@ -1,15 +1,24 @@
-# Corepack runs the yarn that package.json's `packageManager` pins, whatever yarn is on the PATH.
-YARN := corepack yarn
+# The package manager is the one package.json pins in `packageManager`, run through Corepack, and npm
+# where it pins none. RUN runs one of the package's scripts, and EXEC a command one of its packages has.
+PACKAGE_MANAGER := $(if $(shell grep -s '"packageManager": *"yarn@' package.json),yarn,npm)
+RUN := $(if $(filter yarn,$(PACKAGE_MANAGER)),corepack yarn,npm run)
+EXEC := $(if $(filter yarn,$(PACKAGE_MANAGER)),corepack yarn,npx --no --)
+INSTALL := $(if $(filter yarn,$(PACKAGE_MANAGER)),corepack yarn install$(if $(filter false,$(frozen)),, --immutable),npm $(if $(filter false,$(frozen)),install,ci))
 
-# Instrumenta's targets, which join `verify` and `precommit`. A copy without the standards, such as a
-# mirror, has neither file and goes without them. A checkout that has not fetched them, such as a
-# deploy's, can do everything but those two.
-ifneq ($(wildcard .toolchain-config),)
-ifneq ($(filter verify precommit, $(MAKECMDGOALS)),)
-include socius-artifacts/instrumenta/instrumenta.mk
-else
--include socius-artifacts/instrumenta/instrumenta.mk
-endif
+# Whether package.json declares a script of that name, for a target that runs one only where it is.
+has-script = $(shell grep -s '"$(1)":' package.json)
+
+# Instrumenta validates the repository against its standards, and joins `verify` and `precommit`
+# wherever a `.instrumentarc.json` says the standards apply and Instrumenta is installed; a copy
+# without them, such as a mirror, goes without it. A commit can be made where not every tool is, as a
+# release commits its version bump on a runner, so `precommit` asks about the files alone.
+.PHONY: check-standards
+check-standards: ## Validate the repository against its standards (`fix=true` writes what "exposes" implies)
+	npx --no instrumenta validate --only setup --only schemas$(if $(filter true,$(fix)), --fix)$(if $(or $(filter false,$(tools)),$(filter precommit,$(MAKECMDGOALS))), --no-tools)
+
+ifneq ($(and $(wildcard .instrumentarc.json),$(wildcard node_modules/.bin/instrumenta)),)
+precommit: check-standards
+verify: check-standards
 endif
 
 .DEFAULT_GOAL := help
@@ -19,53 +28,49 @@ help: ## List the targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) | sort | awk 'BEGIN { FS = ":.*## " } { printf "  %-18s %s\n", $$1, $$2 }'
 
 .PHONY: install
-install: ## Install dependencies as the lockfile pins them and arm the git hooks (`make install frozen=false` to update it)
-ifeq ($(frozen), false)
-	$(YARN) install
-else
-	$(YARN) install --immutable
-endif
-	$(YARN) husky
+install: ## Install dependencies as the lockfile pins them and arm any git hooks (`make install frozen=false` to update it)
+	$(if $(wildcard package.json),$(INSTALL))
+	$(if $(wildcard .husky),$(EXEC) husky)
 
 .PHONY: upgrade
-upgrade: ## Open the interactive dependency upgrade interface
-	$(YARN) upgrade-interactive
+upgrade: ## Upgrade dependencies: interactively under Yarn, within their ranges under npm
+	$(if $(filter yarn,$(PACKAGE_MANAGER)),corepack yarn upgrade-interactive,npm update)
 
 .PHONY: commit
 commit: ## Commit through the guided prompt
-	$(YARN) commit
+	$(RUN) commit
 
 .PHONY: format
 format: ## Rewrite formatting with Prettier
-	$(YARN) format
+	$(RUN) format
 
 .PHONY: format-check
 format-check: ## Report formatting without changing anything
-	$(YARN) format:check
+	$(RUN) format:check
 
 .PHONY: lint
 lint: ## Lint with ESLint, tolerating no warnings
-	$(YARN) lint
+	$(RUN) lint
 
 .PHONY: lint-fix
 lint-fix: ## Lint and autofix what ESLint can
-	$(YARN) lint:fix
+	$(RUN) lint:fix
 
 .PHONY: typecheck
 typecheck: ## Typecheck without emitting
-	$(YARN) typecheck
+	$(RUN) typecheck
 
 .PHONY: test
 test: ## Run the unit tests once
-	$(YARN) test
+	$(RUN) test
 
 .PHONY: test-coverage
 test-coverage: ## Run the unit tests with coverage thresholds enforced
-	$(YARN) test:coverage
+	$(RUN) test:coverage
 
 .PHONY: build
 build: ## Build the extension into dist/
-	$(YARN) build
+	$(RUN) build
 
 # The manifest holds the version, since it is the one Chrome reads.
 VERSION = $(shell node -p "JSON.parse(fs.readFileSync('public/manifest.json', 'utf-8')).version")
@@ -105,7 +110,7 @@ artifacts-restore: ## Download a release's artifact, so what is published is wha
 
 .PHONY: publish
 publish: ## Submit the restored artifact to the Chrome Web Store (`CHROME_WEB_STORE_*` set)
-	$(YARN) tsx scripts/publish.ts $(ARTIFACTS_DIRECTORY)/*.zip
+	$(EXEC) tsx scripts/publish.ts $(ARTIFACTS_DIRECTORY)/*.zip
 
 .PHONY: lint-actions
 lint-actions: ## Check the workflow YAML before CI does
@@ -115,7 +120,7 @@ lint-actions: ## Check the workflow YAML before CI does
 precommit: format-check lint ## The quick subset, for the pre-commit hook
 
 .PHONY: verify
-verify: format-check lint typecheck test-coverage build lint-actions ## Everything CI gates on
+verify: format-check lint typecheck test-coverage $(if $(wildcard .github/workflows),lint-actions) build ## Everything CI gates on
 
 .PHONY: clean
 clean: ## Remove node_modules

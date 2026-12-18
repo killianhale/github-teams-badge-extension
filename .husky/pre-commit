@@ -10,4 +10,29 @@ for nvm_sh in "$NVM_DIR/nvm.sh" /usr/local/opt/nvm/nvm.sh /opt/homebrew/opt/nvm/
   fi
 done
 
-make precommit
+# The quick subset of the checks the root's own standards select: make's where make is one of them
+# and the Makefile has the target, and otherwise each quick package script declared, through the
+# package manager package.json pins. An entry with a baseDir is a nested jurisdiction's, not the root's,
+# and a standard is known by its id, whatever its authority is named.
+selected=""
+if [ -f .instrumentarc.json ]; then
+  selected=$(node -e '
+    const { governedBy = [] } = JSON.parse(require("fs").readFileSync(".instrumentarc.json", "utf8"));
+    const entries = governedBy.map((entry) => (typeof entry === "string" ? { id: entry } : entry));
+    const own = entries.filter(({ baseDir = "." }) => ["", ".", "./"].includes(baseDir));
+    console.log(own.map(({ id }) => id.replace(/^[^:]+:/, "")).join(" "));
+  ')
+fi
+case " $selected " in
+  *" make "*) make_selected=true ;;
+  *) make_selected=false ;;
+esac
+if [ "$make_selected" = true ] && grep -qs '^precommit:' Makefile; then
+  make precommit
+elif [ -f package.json ]; then
+  run="npm run"
+  if grep -qs '"packageManager": *"yarn@' package.json; then run="corepack yarn"; fi
+  for script in format:check lint lint:styles; do
+    if grep -qs "\"$script\":" package.json; then $run "$script" || exit 1; fi
+  done
+fi
