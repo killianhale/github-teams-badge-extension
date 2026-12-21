@@ -84,6 +84,24 @@ artifacts: build ## Build the extension and pack it into the zip a release carri
 	cd dist && zip -qr ../$(ARTIFACT) . -x 'icons/icon.svg'
 	@echo "Packed $(ARTIFACT)"
 
+# A version that has not shipped ships as written: one set by hand, or still in draft, is left alone.
+.PHONY: version
+version: ## Raise the manifest's patch version where the current one is published (`commit=true` to commit and push; `GH_TOKEN` set, or a `gh` login)
+	@set -e; \
+	state=$$(gh release view v$(VERSION) --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2> /dev/null || echo none); \
+	if [ "$$state" != published ]; then \
+		echo "v$(VERSION) has not been published, so it is the version to release."; \
+		exit 0; \
+	fi; \
+	$(EXEC) tsx scripts/bump-version.ts; \
+	raised=$$(node -p "JSON.parse(fs.readFileSync('public/manifest.json', 'utf-8')).version"); \
+	echo "Raised the version from $(VERSION) to $$raised."; \
+	if [ "$(commit)" = true ]; then \
+		git add public/manifest.json; \
+		git commit -m "chore(tooling): raise the version to $$raised"; \
+		git push origin HEAD:main; \
+	fi
+
 # Asked of GitHub rather than of the local tags, which only say what was last fetched. A draft
 # still open for this version takes the new artifact, so the one reviewed is the latest verified.
 .PHONY: release

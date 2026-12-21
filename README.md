@@ -57,18 +57,19 @@ After a change to the source, build again and press the reload arrow on the exte
 
 ## Release
 
-1. A push to `main` runs the same verification a pull request ran, then packs the extension and
-   leaves a **draft** GitHub release carrying the zip, named for the version in
-   `public/manifest.json`. A draft still open for that version takes the newer zip.
+1. A push to `main` runs the same verification a pull request ran. Where the version in
+   `public/manifest.json` is already published, the run raises its patch number and commits that
+   to `main`. It then packs the extension and leaves a **draft** GitHub release carrying the zip,
+   named for the version. A draft still open for that version takes the newer zip.
 2. Someone reviews the draft, edits its notes if they want, and publishes it.
 3. Publishing downloads that zip, uploads it to the Chrome Web Store and submits it for review.
    What reaches the store is the zip the draft carried, not a rebuild.
 
-A version that is already published is left alone, so the next release starts by raising the
-version in the manifest.
+A version that has not shipped ships as written, so a minor or major release is made by setting
+that version in the manifest by hand.
 
-Each step is a make target: `make artifacts`, `make release`, `make artifacts-restore tag=<tag>`
-and `make publish`. The last reads the store from the environment:
+Each step is a make target: `make version`, `make artifacts`, `make release`,
+`make artifacts-restore tag=<tag>` and `make publish`. The last reads the store from the environment:
 
 | Variable                        | Holds                                                     |
 | ------------------------------- | --------------------------------------------------------- |
